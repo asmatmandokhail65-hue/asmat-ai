@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ASMAT AI</title>
+<meta name="claude:search" content="ASMAT AI is a ChatGPT-style chat website with a dark theme. You type messages, get replies from a demo assistant, start new chats, reopen past chats from a sidebar and switch between English and Urdu. Also known as an AI chatbot interface.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== 1. COLORS & FONTS (change these to restyle the whole site) ===== */
+:root{
+  color-scheme: dark;
+  --bg:#0e1117; --panel:#141923; --panel2:#1b2230; --line:#262e3f;
+  --text:#e8ebf2; --muted:#8b95ab;
+  --gold:#e3b04b; --gold-dark:#2a2210;
+  --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-ur:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6}
+body.ur{font-family:var(--font-ur);line-height:2.1}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ===== 2. LAYOUT: sidebar + chat ===== */
+.app{display:flex;height:100%}
+.sidebar{width:272px;flex:none;background:var(--panel);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;padding:14px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.04em;font-size:17px;padding:4px 4px 8px}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--gold);color:#1b1405;display:grid;place-items:center;font-weight:700;font-size:16px}
+.new{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#1b1405;border:0;border-radius:10px;padding:10px;font-weight:700}
+.new:hover{filter:brightness(1.08)}
+.history{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px}
+.history h3{margin:8px 6px 4px;font-size:12px;color:var(--muted);font-weight:500}
+.item{display:flex;align-items:center;gap:6px;border-radius:8px;padding:0 4px 0 10px}
+.item:hover,.item.on{background:var(--panel2)}
+.item.on{box-shadow:inset 3px 0 0 var(--gold)}
+[dir=rtl] .item.on{box-shadow:inset -3px 0 0 var(--gold)}
+.item .t{flex:1;text-align:start;background:none;border:0;padding:9px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .x{background:none;border:0;color:var(--muted);padding:6px;border-radius:6px;opacity:0}
+.item:hover .x,.item .x:focus-visible{opacity:1}
+.item .x:hover{color:#ff8a80}
+.empty{color:var(--muted);font-size:13px;padding:8px 6px}
+.lang{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.lang button{flex:1;border:0;background:none;border-radius:7px;padding:6px;color:var(--muted)}
+.lang button.on{background:var(--panel2);color:var(--text);font-weight:700}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{display:none;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.menu{background:none;border:1px solid var(--line);border-radius:8px;width:38px;height:38px;font-size:18px}
+.scroll{flex:1;overflow-y:auto;padding:24px 16px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+
+/* ===== 3. MESSAGES ===== */
+.msg{display:flex;gap:12px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700}
+.msg.bot .av{background:var(--gold);color:#1b1405}
+.msg.user .av{background:var(--panel2);border:1px solid var(--line)}
+.bub{padding:10px 15px;border-radius:14px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot .bub{background:var(--panel);border:1px solid var(--line)}
+.msg.user .bub{background:var(--gold-dark);border:1px solid #4a3a14}
+.dots{display:inline-flex;gap:4px;padding:6px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.7}}
+
+.welcome{text-align:center;padding:9vh 0 0}
+.welcome .logo{width:52px;height:52px;font-size:26px;border-radius:15px;margin:0 auto 18px}
+.welcome h1{margin:0 0 6px;font-size:28px}
+.welcome p{margin:0 0 26px;color:var(--muted)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:start}
+.chip:hover{border-color:var(--gold)}
+
+/* ===== 4. INPUT BOX ===== */
+.bar{padding:10px 16px 16px}
+.box{max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px}
+.box:focus-within{border-color:var(--gold)}
+textarea{flex:1;background:none;border:0;resize:none;outline:0;max-height:160px;padding:8px 10px;line-height:1.5}
+textarea::placeholder{color:var(--muted)}
+.send{width:40px;height:40px;border-radius:11px;border:0;background:var(--gold);color:#1b1405;font-size:18px;font-weight:700;flex:none}
+.send:disabled{opacity:.35;cursor:default}
+[dir=rtl] .send{transform:scaleX(-1)}
+.note{text-align:center;color:var(--muted);font-size:12px;margin:8px 0 0}
+
+/* ===== 5. MOBILE ===== */
+.shade{display:none}
+@media (max-width:760px){
+  .sidebar{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-102%);transition:transform .2s;width:84%;max-width:300px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  [dir=rtl] .sidebar{inset:0 0 0 auto;transform:translateX(102%)}
+  .app.open .sidebar{transform:none}
+  .app.open .shade{display:block;position:fixed;inset:0;background:#0009;z-index:10}
+  .top{display:flex}
+  .chips{grid-template-columns:1fr}
+  .bub{max-width:88%}
+  .item .x{opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="logo">A</span>ASMAT AI</div>
+    <button class="new" id="newBtn"></button>
+    <nav class="history" id="history" aria-label="Chat history"></nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="enBtn">English</button><button id="urBtn">اردو</button>
+    </div>
+  </aside>
+  <div class="shade" id="shade"></div>
+
+  <main class="main">
+    <div class="top">
+      <button class="menu" id="menuBtn" aria-label="Menu">☰</button>
+      <strong>ASMAT AI</strong>
+    </div>
+    <div class="scroll" id="scroll"><div class="wrap" id="chat"></div></div>
+    <div class="bar">
+      <div class="box">
+        <textarea id="input" rows="1"></textarea>
+        <button class="send" id="sendBtn" aria-label="Send">➤</button>
+      </div>
+      <p class="note" id="note"></p>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ===== STEP 1: TEXT IN BOTH LANGUAGES ===== */
+const TEXT = {
+  en: { dir:'ltr', newChat:'+ New chat', recent:'Recent chats', none:'No chats yet. Say hello!',
+    hello:'How can I help you today?', sub:'Ask me anything in English or Urdu.',
+    ph:'Type your message…', note:'ASMAT AI is a demo assistant and can make mistakes.',
+    untitled:'New chat', del:'Delete chat', you:'You',
+    noteAI:'ASMAT AI uses artificial intelligence and can make mistakes.',
+    err:'Sorry, I couldn’t reach the AI right now. Please try again in a moment.',
+    chips:['Say hello','Tell me a joke','What can you do?','Teach me HTML basics'] },
+  ur: { dir:'rtl', newChat:'+ نئی چیٹ', recent:'حالیہ چیٹس', none:'ابھی کوئی چیٹ نہیں۔ سلام کریں!',
+    hello:'آج میں آپ کی کیا مدد کر سکتا ہوں؟', sub:'مجھ سے اردو یا انگلش میں کچھ بھی پوچھیں۔',
+    ph:'اپنا پیغام لکھیں…', note:'اسمت اے آئی ایک ڈیمو اسسٹنٹ ہے اور غلطی کر سکتا ہے۔',
+    untitled:'نئی چیٹ', del:'چیٹ حذف کریں', you:'آپ',
+    noteAI:'اسمت اے آئی مصنوعی ذہانت استعمال کرتا ہے اور غلطی کر سکتا ہے۔',
+    err:'معذرت، ابھی اے آئی سے رابطہ نہیں ہو سکا۔ براہ کرم کچھ دیر بعد دوبارہ کوشش کریں۔',
+    chips:['سلام کریں','کوئی لطیفہ سنائیں','آپ کیا کر سکتے ہیں؟','HTML کی بنیادی باتیں سکھائیں'] }
+};
+
+/* ===== STEP 2: THE "BRAIN" =====
+   Beginner tip: each rule has keywords and a reply in English and Urdu.
+   Add your own rules to this list! To connect a real AI, replace getReply(). */
+const RULES = [
+  { k:['hello','hi','hey','salam','سلام','ہیلو'],
+    en:'Hello! 👋 I’m ASMAT AI. What would you like to talk about?',
+    ur:'السلام علیکم! 👋 میں اسمت اے آئی ہوں۔ آپ کس موضوع پر بات کرنا چاہیں گے؟' },
+  { k:['joke','لطیفہ'],
+    en:'Why do programmers prefer dark mode? Because light attracts bugs! 🐛',
+    ur:'پروگرامر ڈارک موڈ کیوں پسند کرتے ہیں؟ کیونکہ روشنی بگز کو اپنی طرف کھینچتی ہے! 🐛' },
+  { k:['what can you do','help','کیا کر سکتے','مدد'],
+    en:'I can chat in English and Urdu, answer simple questions, share jokes and explain coding basics. I’m a demo, so my knowledge is limited.',
+    ur:'میں اردو اور انگلش میں بات کر سکتا ہوں، آسان سوالوں کے جواب دے سکتا ہوں، لطیفے سنا سکتا ہوں اور کوڈنگ کی بنیادی باتیں سمجھا سکتا ہوں۔ میں ڈیمو ہوں، اس لیے میری معلومات محدود ہیں۔' },
+  { k:['html'],
+    en:'HTML basics:\n• HTML builds the structure of a page.\n• Tags like <h1> and <p> mark headings and paragraphs.\n• CSS adds style, JavaScript adds behavior.',
+    ur:'HTML کی بنیادی باتیں:\n• HTML ویب پیج کا ڈھانچہ بناتی ہے۔\n• <h1> اور <p> جیسے ٹیگ عنوان اور پیراگراف بتاتے ہیں۔\n• CSS خوبصورتی اور JavaScript حرکت شامل کرتی ہے۔' },
+  { k:['name','نام','who are you','کون'],
+    en:'My name is ASMAT AI, a friendly chat assistant.', ur:'میرا نام اسمت اے آئی ہے، میں ایک دوستانہ چیٹ اسسٹنٹ ہوں۔' },
+  { k:['thank','شکریہ'],
+    en:'You’re welcome! 😊', ur:'خوش رہیں! 😊' },
+  { k:['bye','خدا حافظ'],
+    en:'Goodbye! Come back anytime.', ur:'خدا حافظ! جب چاہیں واپس آئیں۔' }
+];
+const FALLBACK = {
+  en:'Interesting! I’m only a demo, so I can’t answer that well yet. Try asking for a joke, or what I can do.',
+  ur:'دلچسپ بات ہے! میں صرف ڈیمو ہوں، اس لیے ابھی اس کا اچھا جواب نہیں دے سکتا۔ لطیفہ یا میری صلاحیتوں کے بارے میں پوچھ کر دیکھیں۔'
+};
+function getReply(msg){
+  const m = msg.toLowerCase();
+  const hit = RULES.find(r => r.k.some(w => m.includes(w)));
+  return hit ? hit[lang] : FALLBACK[lang];
+}
+
+/* ===== STEP 2b: REAL AI =====
+   The page asks for an AI answer in one of 3 ways (it picks automatically):
+   1) 'sample'  - the built-in AI of the claude.ai preview (no key needed)
+   2) 'backend' - YOUR OWN server at /api/chat (see server.js). The secret API key lives ONLY there.
+   3) 'demo'    - the keyword rules above (used if no AI is available)
+   NEVER put an API key in this file: anyone can read it with "View source". */
+const SYSTEM = 'You are ASMAT AI, a friendly and helpful assistant. Always reply in the language the user writes in (Urdu in Urdu script, or English). Keep answers clear and fairly short. Use plain text, no markdown symbols.';
+let aiMode = 'demo', sampleFn = null;
+const modeReady = (async () => {
+  try{ if(window.claude && window.claude.use){ sampleFn = await window.claude.use('sample'); if(sampleFn){ aiMode='sample'; return; } } }catch(e){}
+  try{ const r = await fetch('/api/health'); if(r.ok) aiMode='backend'; }catch(e){}
+})();
+
+async function askAI(chat){
+  // send only the last 12 messages so requests stay small
+  let hist = chat.msgs.slice(-12).map(m => ({ role: m.role==='bot' ? 'assistant' : 'user', content: m.text }));
+  while(hist.length && hist[0].role !== 'user') hist.shift();
+  if(aiMode === 'sample'){
+    const msgs = hist.map(m => ({...m}));
+    msgs[0].content = SYSTEM + '\n\n' + msgs[0].content;
+    const out = await sampleFn(msgs, { cache:false });
+    return out.text;
+  }
+  if(aiMode === 'backend'){
+    const r = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ messages: hist }) });
+    if(!r.ok) throw new Error('bad status ' + r.status);
+    return (await r.json()).reply;
+  }
+  return getReply(hist[hist.length-1].content);
+}
+
+/* ===== STEP 3: APP STATE ===== */
+let lang = 'en', chats = [], currentId = null, busy = false;
+const $ = id => document.getElementById(id);
+
+// Saving is optional, so every storage call is wrapped in try/catch.
+function save(){ try{ localStorage.setItem('asmat-ai', JSON.stringify({chats,lang})); }catch(e){} }
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem('asmat-ai')); if(d){ chats = d.chats||[]; lang = d.lang||'en'; } }catch(e){}
+}
+const current = () => chats.find(c => c.id === currentId);
+
+/* ===== STEP 4: DRAWING THE SCREEN ===== */
+function renderAll(){
+  const t = TEXT[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = t.dir;
+  document.body.classList.toggle('ur', lang === 'ur');
+  $('newBtn').textContent = t.newChat;
+  $('input').placeholder = t.ph;
+  $('note').textContent = aiMode==='demo' ? t.note : t.noteAI;
+  $('enBtn').classList.toggle('on', lang === 'en');
+  $('urBtn').classList.toggle('on', lang === 'ur');
+  renderHistory(); renderChat();
+}
+function renderHistory(){
+  const t = TEXT[lang], box = $('history');
+  box.innerHTML = '';
+  const h = document.createElement('h3'); h.textContent = t.recent; box.appendChild(h);
+  if(!chats.length){ const e = document.createElement('div'); e.className='empty'; e.textContent=t.none; box.appendChild(e); return; }
+  chats.forEach(c => {
+    const row = document.createElement('div'); row.className = 'item' + (c.id===currentId ? ' on' : '');
+    const b = document.createElement('button'); b.className='t'; b.textContent = c.title || t.untitled;
+    b.onclick = () => { currentId = c.id; renderAll(); closeMenu(); };
+    const x = document.createElement('button'); x.className='x'; x.textContent='✕'; x.title = x.ariaLabel = t.del;
+    x.onclick = () => { chats = chats.filter(k => k.id !== c.id); if(currentId===c.id) currentId=null; save(); renderAll(); };
+    row.append(b, x); box.appendChild(row);
+  });
+}
+function bubble(role, text){
+  const m = document.createElement('div'); m.className = 'msg ' + role;
+  const a = document.createElement('div'); a.className='av'; a.textContent = role==='bot' ? 'A' : TEXT[lang].you.charAt(0);
+  const b = document.createElement('div'); b.className='bub'; b.textContent = text;
+  m.append(a,b); return m;
+}
+function renderChat(){
+  const t = TEXT[lang], box = $('chat'), c = current();
+  box.innerHTML = '';
+  if(!c || !c.msgs.length){
+    const w = document.createElement('div'); w.className='welcome';
+    w.innerHTML = '<div class="logo">A</div><h1></h1><p></p><div class="chips"></div>';
+    w.querySelector('h1').textContent = t.hello; w.querySelector('p').textContent = t.sub;
+    t.chips.forEach(txt => { const b = document.createElement('button'); b.className='chip'; b.textContent=txt; b.onclick=()=>send(txt); w.querySelector('.chips').appendChild(b); });
+    box.appendChild(w); return;
+  }
+  c.msgs.forEach(m => box.appendChild(bubble(m.role, m.text)));
+  scrollDown();
+}
+function scrollDown(){ const s=$('scroll'); s.scrollTop = s.scrollHeight; }
+
+/* ===== STEP 5: SENDING MESSAGES ===== */
+function newChat(){ currentId = null; renderAll(); closeMenu(); $('input').focus(); }
+function send(text){
+  text = (text || '').trim();
+  if(!text || busy) return;
+  if(!current()){
+    const c = { id: Date.now(), title: text.slice(0,32), msgs: [] };
+    chats.unshift(c); currentId = c.id;
+  }
+  const c = current();
+  c.msgs.push({role:'user', text});
+  $('input').value=''; autosize(); busy = true; $('sendBtn').disabled = true;
+  renderAll();
+  // show "typing…" dots, then the reply
+  const typing = bubble('bot',''); typing.querySelector('.bub').innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  $('chat').appendChild(typing); scrollDown();
+  (async () => {
+    let reply;
+    try{ await Promise.race([modeReady, new Promise(r => setTimeout(r, 4000))]); reply = await askAI(c); }
+    catch(e){ reply = TEXT[lang].err; }
+    c.msgs.push({role:'bot', text: (reply || TEXT[lang].err).trim()});
+    busy = false; $('sendBtn').disabled = false; save();
+    if(current() === c) renderAll();
+  })();
+}
+
+/* ===== STEP 6: BUTTONS & EVENTS ===== */
+function autosize(){ const i=$('input'); i.style.height='auto'; i.style.height=Math.min(i.scrollHeight,160)+'px'; }
+function closeMenu(){ $('app').classList.remove('open'); }
+$('newBtn').onclick = newChat;
+$('sendBtn').onclick = () => send($('input').value);
+$('input').addEventListener('input', autosize);
+$('input').addEventListener('keydown', e => { if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); send($('input').value); } });
+$('enBtn').onclick = () => { lang='en'; save(); renderAll(); };
+$('urBtn').onclick = () => { lang='ur'; save(); renderAll(); };
+$('menuBtn').onclick = () => $('app').classList.add('open');
+$('shade').onclick = closeMenu;
+
+load(); renderAll(); modeReady.then(renderAll);
+</script>
+</body>
+</html>
